@@ -1,0 +1,543 @@
+/* ═══════════════════════════════════════════════════════════════
+   ОЦЕНКИ КЛИЕНТОВ
+
+   Один файл на всю фичу, а не четыре куска в четырёх местах: звёзды,
+   карточка в аналитике, окно отзыва при выдаче, разбор в панели и
+   очередь у оператора — это одна вещь, показанная в пяти местах,
+   и разъезжаться они начали бы с первой правки.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─────────────────── ЗВЁЗДЫ ─────────────────── */
+
+/* Два слоя друг на друге: снизу пустой ряд, сверху — залитый,
+   подрезанный по ширине. Ширина верхнего слоя и есть балл, поэтому
+   дробная часть попадает внутрь звезды, а не округляется до целой. */
+.stars {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.stars-row { display: flex; align-items: center; gap: 1px; }
+
+/* Пустая звезда — тон отключённого текста. Приглушённый акцент брать
+   нельзя: она встаёт вплотную к залитой, и две ступени одного цвета
+   читаются как «половина звезды» там, где половины нет. Цвет границы
+   оказался слишком слаб — на мелком размере контур почти пропадал. */
+.stars .star { color: var(--text-disabled); }
+
+/* Верхний слой обрезается по ширине, а ряд внутри него остаётся
+   полным: без max-content звёзды сжались бы вместе с обрезкой,
+   и край заливки всегда приходился бы на последнюю из них */
+.stars-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.stars-fill .stars-row { width: max-content; height: 100%; }
+.stars-fill .star { color: var(--accent); }
+
+.stars-sm .star { width: 12px; height: 12px; }
+.stars-md .star { width: 15px; height: 15px; }
+.stars-lg .star { width: 19px; height: 19px; }
+.stars-xl .star { width: 22px; height: 22px; }
+
+/* ─────────────────── ШКАЛА ВЫБОРА ─────────────────── */
+
+.star-picker { display: inline-flex; align-items: center; gap: 2px; }
+
+.star-btn {
+  display: flex;
+  padding: 3px;
+  color: var(--text-disabled);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s var(--ease-panel);
+}
+
+.star-btn svg { width: 24px; height: 24px; }
+
+.star-btn.on { color: var(--accent); }
+
+/* Звезда под курсором чуть крупнее соседних: клиенту, который водит
+   пальцем по планшету, нужно видеть, на чём он остановился */
+.star-btn:hover { transform: scale(1.12); }
+
+.star-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ─────────────────── КАРТОЧКА В АНАЛИТИКЕ ─────────────────── */
+
+.block-rating {
+  grid-column: 3 / span 2;
+  grid-row: 1;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.block-rating.active {
+  background: var(--surface);
+  border-color: var(--border-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.block-rating .card-head { margin-bottom: var(--s-2); align-items: center; }
+
+.block-rating .widget-empty { display: block; padding: var(--s-4) 0; }
+
+/* Слева общий балл, справа три критерия. Деление не декоративное:
+   вопросов к блоку два — «как в целом» и «что именно хромает», —
+   и на второй крупное число не отвечает */
+.rating-body {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s-3);
+  flex: 1;
+  min-height: 0;
+}
+
+/* Подписи внутри блока убраны: «Общий рейтинг» над числом и число
+   оценок под звёздами занимали две строки из четырёх и повторяли то,
+   что уже сказано заголовком карточки и её углом. На освободившемся
+   месте выросли само число и звёзды — то, ради чего блок и стоит. */
+.rating-overall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  width: 140px;
+  padding: var(--s-2);
+  background: var(--surface);
+  border-radius: var(--r-md);
+}
+
+/* Размеры подобраны замером, а не «чем крупнее, тем заметнее».
+
+   Сорок пикселей на балл забирали карточку целиком: число кричало
+   громче заголовка раздела и рядом с соседними плитками, где та же
+   величина набрана двадцатью шестью, выглядело чужим. Тридцать два —
+   крупнее соседей ровно настолько, чтобы читаться первым, и не
+   настолько, чтобы спорить с ними. Звёзды и строки критериев
+   уменьшены следом: ряд звёзд шире числа не должен быть. */
+.rating-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-text);
+}
+
+.rating-max {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+/* Три строки делят остаток высоты поровну — так они не зависят от
+   того, сколько знаков в балле, и не прыгают при смене периода */
+.rating-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.rating-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 4px var(--s-2) 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rating-row:last-child { border-bottom: none; }
+
+.rating-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rating-row-value {
+  flex-shrink: 0;
+  min-width: 28px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ─────────────────── ОКНО ОТЗЫВА ─────────────────── */
+
+/* Шире обычной модалки, но не во всю ширину «широкой».
+
+   Планшет разворачивают к клиенту, и три вопроса должны читаться
+   с вытянутой руки: в стандартных 420 пикселях «Оцените работу
+   менеджера» переносилось на вторую строку, а подсказка под ним — на
+   третью, и окно вырастало в столбец текста. Семьсот двадцать,
+   которыми пользуется выбор автомобиля, здесь наоборот многовато:
+   между вопросом и звёздами появлялась пустая полоса в пол-экрана,
+   и пара «вопрос — ответ» переставала читаться как пара. */
+.feedback-modal { max-width: 560px; }
+
+.feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: var(--s-3) 0;
+}
+
+/* Вопрос и шкала в одной строке: три вопроса под тремя рядами звёзд
+   растягивали окно на пол-экрана, а клиент отвечает на них подряд
+   и держать их рядом проще, чем листать */
+.feedback-q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.feedback-question {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.feedback-hint {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.feedback-q .star-picker { grid-column: 2; grid-row: 1 / span 2; }
+
+.feedback-comment {
+  resize: vertical;
+  min-height: 64px;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+/* ─────────────────── РАЗБОР В ПАНЕЛИ ─────────────────── */
+
+.rating-list { display: flex; flex-direction: column; gap: 2px; }
+
+/* Строки шире панели на её же поля: наведение подсвечивает всю
+   ширину, как в разборе аналитики рядом */
+.rating-manager,
+.rating-client {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  margin: 0 calc(var(--s-2) * -1);
+  width: calc(100% + var(--s-4));
+  text-align: left;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.rating-manager:hover,
+.rating-client:hover { background: var(--surface-hover); }
+
+/* Менеджер без оценок не кликается: разбирать у него нечего, и
+   пустая панель на месте отзывов выглядела бы поломкой */
+.rating-manager:disabled { cursor: default; opacity: 0.55; }
+.rating-manager:disabled:hover { background: none; }
+
+.rating-manager-main,
+.rating-client-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rating-manager-name,
+.rating-client-name {
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rating-manager-sub,
+.rating-client-sub {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rating-manager-score,
+.rating-client-score {
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.rating-manager-none,
+.load-score.none {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-disabled);
+}
+
+/* Возврат к залу — полноценная кнопка во всю ширину панели.
+
+   Была строчкой в одиннадцать пикселей без рамки, и найти её не
+   удавалось: провалившись к отзывам одного менеджера, руководитель
+   упирался в тупик и возвращался через саму карточку рейтинга. Это
+   единственный выход из вложенного экрана, и выглядеть он должен
+   как выход. */
+.rating-back {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  margin-top: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.rating-back:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+}
+
+.rating-back-arrow {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--accent-text);
+}
+
+.rating-criteria { display: flex; flex-direction: column; }
+
+/* В карточке строки прижаты к её полям, а нижняя черта не нужна:
+   её роль выполняет рамка самой карточки */
+.panel-card.rating-criteria .rating-criterion:last-child { border-bottom: none; }
+
+.rating-criterion {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rating-criterion:last-child { border-bottom: none; }
+
+.rating-criterion-name { flex: 1; min-width: 0; font-size: 12px; color: var(--text-tertiary); }
+
+.rating-criterion-value {
+  min-width: 24px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Раскрытый отзыв. Подложка и отступ показывают, что блок принадлежит
+   строке над ним, а не стоит следующим в списке */
+.rating-item.open {
+  background: var(--surface);
+  border-radius: var(--r-md);
+  margin: var(--s-1) calc(var(--s-2) * -1);
+  padding: 0 var(--s-2);
+  width: calc(100% + var(--s-4));
+}
+
+.rating-item.open .rating-client:hover { background: none; }
+
+.rating-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: 0 0 var(--s-3);
+  animation: step-in 0.22s var(--ease-panel);
+}
+
+.rating-open .details-row { border-bottom-color: var(--border-light); }
+
+.rating-open-stars {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-content: flex-end;
+}
+
+/* Комментарий — прямая речь клиента, поэтому отбит полосой слева
+   и набран курсивом: это единственный текст в интерфейсе, который
+   написан не салоном.
+
+   Полоса нейтральная, хотя двухпиксельная линия слева в проекте
+   обычно акцентная — так помечены непросмотренная карточка, активный
+   день и событие календаря. Но там она означает состояние, а здесь
+   это просто знак цитаты, состояния у него нет. Акцентный лайм
+   к тому же спорил бы за внимание с баллами: в этой же панели он
+   означает оценку, и две разные вещи одним цветом читались бы как
+   одна. */
+.rating-comment {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border-left: 2px solid var(--border-hover);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.rating-nocomment {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-disabled);
+}
+
+/* ─────────────────── ОЧЕРЕДЬ У ОПЕРАТОРА ─────────────────── */
+
+.load-score {
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* Перегруженного очередь пропускает. Гасим его целиком, а не только
+   счётчик: оператор смотрит на список сверху вниз и должен понимать,
+   почему первая строка не подсвечена */
+.load-row.busy { opacity: 0.5; }
+.load-row.busy .stars { color: var(--text-tertiary); }
+
+.op-manager-score {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.op-manager-score.none { font-size: 10px; font-weight: 500; color: var(--text-disabled); }
+
+/* Список занимает столько, сколько нужно, и подпись идёт сразу под
+   ним. Без этого список растягивался на всю карточку, а объяснение
+   очереди уползало к нижнему краю — за полтысячи пикселей пустоты
+   от строк, к которым оно относится. */
+.op-load .widget-list { flex: 0 1 auto; }
+
+.op-load .action-note {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Загрузка — не балл, и выглядеть как балл не должна: рядом с 4,8
+   голое «14» читается вторым числом той же природы. Плашка отделяет
+   одно от другого без подписи в каждой строке. */
+.load-row .load-count {
+  min-width: 26px;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  background: var(--surface);
+  border-radius: var(--r-sm);
+}
+
+.load-row.next .load-count { background: var(--bg-secondary); }
+
+/* ─────────────────── УЗКИЙ ЭКРАН ─────────────────── */
+
+/* Мерим рабочую область, а не окно: у раздела слева меню, справа
+   панель деталей, и разложить сетку по ширине экрана значит считать
+   чужие пиксели своими. Порог и механика те же, что у остальной
+   сетки аналитики в dashboard.css — перестановку столбцов делает она,
+   здесь остаётся только внутренность карточки.
+
+   Общий балл ложится вбок: в узкой колонке он отнимал у критериев
+   столько ширины, что от звёзд оставалась половина. */
+@container work (max-width: 1080px) {
+  .rating-body { flex-direction: column; gap: var(--s-2); }
+
+  .rating-overall {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--s-3);
+  }
+}
+
+/* Окно отзыва живёт поверх всего и рабочей области не знает —
+   здесь как раз ширина экрана и есть предел */
+@media (max-width: 620px) {
+  .feedback-q { grid-template-columns: minmax(0, 1fr); }
+  .feedback-q .star-picker { grid-column: 1; grid-row: 3; margin-top: var(--s-2); }
+}
+
+/* ─────────────────── ОТЗЫВ В КАРТОЧКЕ СДЕЛКИ ─────────────────── */
+
+/* Отбит рамкой, а не просто отступом: между блоком итога и таймлайном
+   он иначе читался как часть то одного, то другого */
+.deal-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  animation: step-in 0.3s var(--ease-panel);
+}
+
+.deal-feedback-head { display: flex; align-items: center; gap: var(--s-2); }
+
+.deal-feedback-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+.deal-feedback-score { font-size: 13px; font-weight: 700; color: var(--accent-text); }
+
+.deal-feedback .rating-comment { background: var(--bg-secondary); }

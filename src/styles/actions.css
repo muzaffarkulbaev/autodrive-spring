@@ -1,0 +1,874 @@
+/* ═══════════════════════════════════════════════════════════════
+   ТАЙМЛАЙН, ДЕЙСТВИЯ ЭТАПА, МОДАЛКИ
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────────── ТАЙМЛАЙН ─────────────────────────── */
+.timeline {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-step {
+  position: relative;
+  display: flex;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+}
+
+/* Линия рисуется от точки вниз, кроме последнего шага */
+.tl-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-light);
+}
+
+.tl-step.done:not(:last-child)::before { background: var(--success); opacity: 0.4; }
+
+.tl-dot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  box-shadow: inset 0 0 0 1.5px var(--border-hover);
+}
+
+.tl-step.done .tl-dot { background: var(--success); box-shadow: none; }
+
+.tl-step.active .tl-dot {
+  background: var(--dot-color, var(--accent));
+  box-shadow: 0 0 0 3px var(--accent-muted);
+}
+
+.tl-step.lost .tl-dot,
+.tl-step.lost-end .tl-dot { background: var(--danger); box-shadow: none; }
+
+.tl-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.tl-name { font-size: 12px; color: var(--text-tertiary); }
+.tl-step.done .tl-name { color: var(--text-secondary); }
+.tl-step.active .tl-name { color: var(--text-primary); font-weight: 600; }
+.tl-step.lost-end .tl-name { color: var(--danger); font-weight: 600; }
+
+.tl-date {
+  font-size: 11px;
+  color: var(--text-disabled);
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─────────────────────────── ИСТОРИЯ ─────────────────────────── */
+.link-btn {
+  align-self: flex-start;
+  padding: var(--s-2) 0;
+  font-size: 12px;
+  color: var(--accent-text);
+  text-align: left;
+}
+
+.link-btn:hover { text-decoration: underline; }
+
+.history { list-style: none; display: flex; flex-direction: column; gap: var(--s-2); }
+
+.history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border-radius: var(--r-sm);
+}
+
+.history-date { font-size: 10px; color: var(--text-disabled); }
+.history-event { font-size: 12px; color: var(--text-secondary); }
+
+/* ─────────────────────────── ДЕЙСТВИЯ ─────────────────────────── */
+.actions { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.action-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.action-sub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.action-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.action-note { font-size: 11px; color: var(--text-disabled); }
+
+/* Без заливки: выше уже стоит цветная плашка статуса, и два залитых
+   блока подряд сливались в одно пятно. Различаем их не цветом фона,
+   а наличием фона вообще. */
+.action-done {
+  padding: var(--s-4);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--r-md);
+}
+
+.action-done.lost { color: var(--text-tertiary); }
+
+.btn-accent.full,
+.btn-quiet.full { width: 100%; justify-content: center; text-align: center; }
+
+.btn-quiet.full { height: 32px; }
+
+.btn-danger {
+  height: 32px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-danger:hover { background: var(--danger-muted); border-color: var(--danger); }
+.btn-danger.sm { height: 30px; padding: 0 var(--s-4); }
+
+/* ─────────────────────────── ЧЕК-ЛИСТ ─────────────────────────── */
+.checklist { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 5px var(--s-2);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+}
+
+.check-row.done { color: var(--text-secondary); }
+.check-row.current { background: var(--accent-muted); color: var(--accent-text); }
+
+.check-mark {
+  width: 14px;
+  flex-shrink: 0;
+  color: var(--success);
+  font-size: 11px;
+}
+
+.check-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-days { font-size: 10px; color: var(--text-disabled); }
+
+/* ─────────────────────────── ЧИПЫ ─────────────────────────── */
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.chip:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.chip.active {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.chip-note { font-size: 10px; color: var(--text-disabled); }
+
+/* ─────────────────────────── МОДАЛКА ─────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-6);
+  background: var(--overlay);
+  animation: fade-in 0.15s ease;
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  max-height: 86vh;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-lg);
+  animation: menu-in 0.18s var(--ease-panel);
+}
+
+.modal.wide { max-width: 720px; }
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.modal-sub { font-size: 12px; color: var(--text-tertiary); }
+
+.modal-body {
+  padding: var(--s-5);
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+  border-top: 1px solid var(--border);
+}
+
+.modal-price {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ─────────────────────────── ВЫБОР АВТО ─────────────────────────── */
+/* min-width: 0 у грида и колонок: без него натуральная ширина снимка
+   растягивала модальное окно и появлялась горизонтальная прокрутка */
+.picker {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+  /* Колонки одной высоты: список моделей тянется под характеристики
+     справа, а не обрывается на фиксированных 320 пикселях, пряча
+     последние модели */
+  align-items: stretch;
+}
+
+.picker-models {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.model-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 6px var(--s-3);
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.model-row:hover { background: var(--surface); }
+.model-row.active { background: var(--accent-muted); }
+
+.model-name { font-size: 13px; color: var(--text-primary); }
+.model-row.active .model-name { color: var(--accent-text); font-weight: 600; }
+.model-price { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+
+.picker-config { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+
+@media (max-width: 720px) {
+  .picker { grid-template-columns: 1fr; }
+}
+
+/* ─────────────────────────── ФОРМА ─────────────────────────── */
+.form-grid { display: flex; flex-direction: column; gap: var(--s-4); }
+
+.field-error { font-size: 11px; color: var(--danger); }
+
+
+/* ═══════════════════ ПЛАВНОСТЬ ═══════════════════ */
+
+/* Содержимое панели при выборе другого клиента: без этого данные
+   подменялись мгновенным скачком */
+.details {
+  animation: panel-in 0.24s var(--ease-panel);
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Блок действий при переходе на следующий этап */
+.actions .action-block,
+.actions .action-done {
+  animation: step-in 0.26s var(--ease-panel);
+}
+
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Модалка выбора автомобиля — заметнее, чем было */
+.modal {
+  animation: modal-in 0.24s var(--ease-panel);
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.modal-backdrop { animation: fade-in 0.2s ease; }
+
+/* Карточка приседает при нажатии — так клик ощущается нажатием,
+   а не просто сменой цвета */
+.deal-card:active:not(.leaving) { transform: translateY(0); }
+
+/* Шаг таймлайна, когда сделка продвинулась */
+.tl-step.active .tl-dot {
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ═══════════════════ ВЫБОР ДАТЫ ═══════════════════ */
+
+.dtp { position: relative; display: flex; flex-direction: column; gap: var(--s-2); }
+
+.dtp-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--s-3);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dtp-field:hover { border-color: var(--border-hover); }
+.dtp-field svg { flex-shrink: 0; color: var(--text-tertiary); }
+
+.dtp-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dtp-pop {
+  /* Календарю нужна ширина под семь колонок — если поле уже, панель
+     всё равно раскрывается до читаемого размера */
+  min-width: 268px;
+  padding: var(--s-3);
+  border-radius: var(--r-lg);
+}
+
+.dtp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-bottom: var(--s-2);
+}
+
+.dtp-month { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+
+.dtp-nav {
+  width: 22px;
+  height: 22px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dtp-nav:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+.dtp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.dtp-wd {
+  padding: 2px 0 5px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.dtp-day {
+  height: 26px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dtp-day:hover { background: var(--surface-hover); color: var(--text-primary); }
+.dtp-day.outside { color: var(--text-disabled); }
+.dtp-day.today { box-shadow: inset 0 0 0 1px var(--border-hover); }
+
+.dtp-day.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.dtp-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+
+.dtp-time-block { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.dtp-time-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+/* Сетка вместо полосы с прокруткой: все значения видны сразу */
+.dtp-ticks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+
+.dtp-time-block.minutes .dtp-ticks { grid-template-columns: repeat(4, 1fr); }
+
+.dtp-tick {
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dtp-tick:hover { background: var(--surface-hover); color: var(--text-primary); }
+.dtp-tick.active { background: var(--accent-muted); color: var(--accent-text); font-weight: 600; }
+
+.dtp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+
+.dtp-foot .link-btn { padding: 0; }
+
+/* ═══════════════════ ВЫПАДАЮЩИЙ СПИСОК ═══════════════════ */
+
+.sel { position: relative; display: flex; flex-direction: column; gap: var(--s-2); }
+
+.sel-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--s-3);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+
+.sel-field:hover { border-color: var(--border-hover); }
+.sel-field.open { border-color: var(--accent); }
+
+.sel-current {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel-note { font-size: 11px; color: var(--text-tertiary); flex-shrink: 0; }
+
+.sel-arrow {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  transition: transform 0.18s var(--ease-panel);
+}
+
+.sel-field.open .sel-arrow { transform: rotate(180deg); }
+
+/* Общая оболочка всплывающих панелей. Координаты приходят из Popover,
+   здесь только вид. z-index выше модалки: список открывается поверх неё */
+.popover {
+  z-index: 300;
+  overflow-y: auto;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-md);
+  animation: menu-in 0.16s var(--ease-panel);
+}
+
+.sel-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--s-1);
+}
+
+.sel-pop > div { display: flex; flex-direction: column; gap: 1px; }
+
+.sel-option {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px var(--s-3);
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.sel-option:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+.sel-option.active {
+  background: var(--accent-muted);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.sel-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ═══════════════════ КАЛЬКУЛЯТОР ═══════════════════ */
+
+.calc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.calc-field { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.calc-result {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+
+.calc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: var(--s-2);
+}
+
+.calc-label { font-size: 11px; color: var(--text-tertiary); }
+
+.calc-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+/* ═══════════════════ ПЕРЕХОДЫ ═══════════════════ */
+
+/* Смена раздела */
+.page { animation: page-in 0.22s var(--ease-panel); }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Карточка, только что переехавшая в другую колонку. Само перемещение
+   рисует FLIP через transform, поэтому здесь только подсветка: тронуть
+   transform означало бы перебить движение на полпути.
+
+   Подсветка идёт по левой кромке, а не кольцом вокруг: кольцо жило
+   меньше секунды, но выглядело точно как признак выбранной карточки —
+   было непонятно, что именно выделено. */
+.deal-card.moved {
+  animation: card-land 1s ease-out;
+}
+
+@keyframes card-land {
+  0% { box-shadow: inset 3px 0 0 var(--accent); }
+  100% { box-shadow: inset 3px 0 0 transparent; }
+}
+
+/* У выбранной карточки подсветку перехода не проигрываем: её полоса
+   и так на месте, а мигание фона поверх выбора выглядело сбоем */
+.deal-card.moved.active { animation: none; }
+
+/* Карточка, уходящая с доски: сжимается и тает на своём месте.
+   FLIP в это время смыкает соседей под ней */
+.deal-card.leaving {
+  pointer-events: none;
+  animation: card-leave 0.3s var(--ease-panel) forwards;
+}
+
+@keyframes card-leave {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+
+/* Наведение не должно спорить с FLIP: пока карточка едет, transform
+   принадлежит анимации перемещения */
+.deal-card:hover:not(.leaving) { transform: translateY(-1px); }
+
+/* Статус сделки при смене подсвечивается — иначе переход «Финансы →
+   Договор» проходит незамеченным: меняется одно слово в углу карточки */
+.deal-status,
+.details-status {
+  animation: status-change 0.6s var(--ease-panel);
+}
+
+@keyframes status-change {
+  0% { opacity: 0.3; transform: translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Просроченная сделка: дата подсвечивается тревожным цветом.
+   Приоритет уже поднялся до высокого, но три палочки не говорят,
+   почему именно */
+.deal-date.overdue { color: var(--danger); font-weight: 600; }
+.deal-card.overdue { border-color: var(--danger-muted); }
+
+/* Уход модалки. Появление и закрытие должны быть симметричны:
+   окно, которое плавно приходит и мгновенно пропадает, читается
+   как сбой, а не как закрытие */
+.modal-backdrop.closing { animation: fade-out 0.17s ease forwards; }
+.modal.closing { animation: modal-out 0.17s var(--ease-panel) forwards; }
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modal-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+/* ═══════════════════ ПРОВЕРКА БАНКА ═══════════════════ */
+
+.spinner-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.btn-accent:disabled .spinner { opacity: 0.5; }
+
+/* ─────────── Срок на погашение ─────────── */
+.debt-timer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  background: var(--danger-muted);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-sm);
+}
+
+.debt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.debt-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.debt-clock {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--danger);
+  letter-spacing: 0.02em;
+}
+
+/* Последние секунды подсвечиваются пульсацией — иначе истечение срока
+   происходит незаметно, а оно необратимо закрывает сделку */
+.debt-timer.urgent .debt-clock { animation: pulse 1s ease-in-out infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.debt-text {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* ─────────── Отсчёт на карточке доски ─────────── */
+.debt-badge {
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--danger);
+  background: var(--danger-muted);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.deal-card.debt { border-color: var(--danger); }
+
+.deal-status.tone-danger {
+  color: var(--danger);
+  background: var(--danger-muted);
+  border-color: transparent;
+}
+
+.details-status.tone-danger {
+  color: var(--danger);
+  background: var(--danger-muted);
+  border-color: transparent;
+}
+
+/* Занятое время: рамка у поля плюс пояснение, кем именно занято.
+   Одного красного цвета мало — менеджеру нужно понимать, с кем конфликт */
+.dtp-field.invalid {
+  border-color: var(--danger);
+  background: var(--danger-muted);
+}
+
+.dtp-field.invalid svg { color: var(--danger); }
+
+/* Два пути со встречи. Друг под другом, а не в ряд: в узкой панели
+   «Перейти к оформлению» не помещалось и обрезалось на середине */
+.action-choice { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.btn-quiet.on {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-muted);
+}
+
+/* ─────────────── Запись из календаря ─────────────── */
+/* Время приёма выделено: это единственное, что в этой модалке нельзя
+   изменить, и подтверждать запись вслепую не следует */
+.slot-note { grid-column: 1 / -1; }
+
+.slot-time {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--accent-text);
+}
+
+/* Четыре четверти в ряд. Прошедшие гаснут, а не исчезают: пропажа
+   кнопки заставила бы гадать, почему их то четыре, то две */
+.slot-minutes {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.slot-minutes .chip { min-width: 52px; justify-content: center; }
+.slot-minutes .chip:disabled { opacity: 0.4; cursor: default; }

@@ -1,0 +1,461 @@
+/* ═══════════════════════════════════════════════════════════════
+   КАЛЕНДАРЬ
+   ═══════════════════════════════════════════════════════════════ */
+
+.cal {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.cal-title {
+  margin-left: var(--s-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─────────────────────────── МЕСЯЦ ─────────────────────────── */
+.cal-month {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cal-wd-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  padding-bottom: var(--s-2);
+}
+
+.cal-wd {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* Шесть равных строк на всю доступную высоту: месяц подстраивается под
+   экран, а не заставляет прокручивать сетку из шести недель */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 1px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.cal-cell {
+  /* Система координат для кнопки записи.
+
+     Без этого абсолютно позиционированная кнопка искала ближайшего
+     позиционированного предка и находила его выше по дереву — то есть
+     растягивалась на всю сетку месяца. Сорок кнопок ложились друг на
+     друга поверх всех клеток разом: границы между днями пропадали
+     (их рисует просвет сетки, а кнопки его закрывали), а наведение
+     подсвечивало весь месяц целиком. В режимах недели и дня этого
+     не было — там у колонки relative стоял с самого начала. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  background: var(--bg-secondary);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cal-cell.outside { background: var(--bg); }
+.cal-cell.outside .cal-daynum { color: var(--text-disabled); }
+
+/* Сегодняшний день заливается светлее остальных — без этого в сетке
+   из 42 клеток взгляду не за что зацепиться */
+.cal-cell.today { background: var(--surface-hover); }
+
+.cal-daynum {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-cell.today .cal-daynum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cal-cell-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cal-more {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  padding-left: 3px;
+}
+
+/* ─────────────────────── НЕДЕЛЯ И ДЕНЬ ─────────────────────── */
+.cal-time {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.cal-time-head {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+}
+
+.cal-gutter {
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.cal-col-head {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: var(--s-2) 0;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+
+.cal-col-wd {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+.cal-col-day {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-col-head.today .cal-col-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Тело растягивается на всю доступную высоту. Прокрутка появляется
+   только когда часам действительно тесно — на низком экране */
+.cal-time-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-secondary);
+}
+
+.cal-time-body .cal-gutter {
+  display: grid;
+  grid-template-rows: repeat(12, 1fr);
+  min-height: 440px;
+  border-right: 1px solid var(--border);
+}
+
+.cal-hour {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 2px var(--s-2) 0 0;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 440px;
+  border-left: 1px solid var(--border);
+}
+
+.cal-col.today { background: var(--surface); }
+
+.cal-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Линия «сейчас» идёт через все дни недели, но только на сегодняшнем
+   она заметная и с кружком: иначе непонятно, к какому дню относится */
+.cal-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--danger);
+  opacity: 0.25;
+  z-index: 3;
+}
+
+.cal-now.active {
+  height: 2px;
+  opacity: 1;
+}
+
+.cal-now-dot {
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+/* ─────────────────────── МИНИ-КАРТОЧКА ─────────────────────── */
+.cal-card {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 6px;
+  text-align: left;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-left: 2px solid var(--kind-color, var(--accent));
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.cal-card:hover { background: var(--surface-hover); z-index: 5; }
+
+/* Выбранная карточка отличается фоном, а не яркой обводкой: лаймовое
+   кольцо вокруг мелкой карточки перетягивало на себя всё внимание.
+   Фон при этом заметно светлее наведённого — иначе выбор не отличить
+   от простого наведения курсора. */
+.cal-card.active {
+  background: var(--surface-active);
+  border-color: var(--border-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.cal-card.active .cal-card-name { color: var(--text-primary); }
+
+/* Выбор виден и на завершённых сделках: их собственная заливка
+   перекрывала признак выбора */
+.cal-card.done.active {
+  background: var(--surface-active);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.cal-card.done.lost.active { opacity: 1; }
+
+/* Метка недавнего действия. На доске это полоса слева, но здесь она
+   занята цветом этапа, поэтому метка — точка в углу. Смысл тот же:
+   с клиентом недавно что-то происходило. */
+.cal-card.unseen::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cal-card { position: absolute; }
+.cal-card.compact { position: relative; }
+
+.cal-card.debt { border-color: var(--danger); }
+
+/* Завершённая сделка досиживает день на своём месте, подсвеченная
+   результатом */
+.cal-card.done.sold {
+  background: var(--success-muted);
+  border-left-color: var(--success);
+}
+
+.cal-card.done.sold .cal-card-status,
+.cal-card.done.sold .cal-card-time { color: var(--success); }
+
+.cal-card.done.lost {
+  background: var(--surface);
+  border-left-color: var(--stage-lost);
+  opacity: 0.75;
+}
+
+.cal-card.done.lost .cal-card-name { text-decoration: line-through; }
+.cal-card.done.lost .cal-card-status,
+.cal-card.done.lost .cal-card-time { color: var(--text-tertiary); }
+
+/* В месяце карточка становится одной строкой: в клетку дня их влезает
+   несколько, и подробности вытеснили бы само расписание */
+.cal-card.compact {
+  position: static;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.cal-card-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cal-card-time {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--kind-color, var(--text-secondary));
+  flex-shrink: 0;
+}
+
+.cal-card-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.cal-card-car {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-card-status {
+  font-size: 10px;
+  color: var(--kind-color, var(--text-secondary));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Карточка в месяце тоже несёт метки */
+.cal-card.compact.done.sold { background: var(--success-muted); }
+.cal-card.compact.done.lost { opacity: 0.7; }
+
+/* ─────────────── Запись кликом по свободному времени ───────────────
+
+   Слот лежит под карточками клиентов: занятое время перекрыто
+   карточкой, и промахнуться мимо свободного часа нельзя. Пока курсор
+   не над ним, он невидим — иначе сетка превратилась бы в набор кнопок
+   и перестала читаться как расписание. */
+.cal-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+  /* Появление и угасание разной длительности: подсветка должна
+     догонять курсор быстро, а гаснуть неспешно — иначе при движении
+     вдоль колонки сетка мельтешит */
+  transition: background 0.28s var(--ease-panel);
+}
+
+.cal-slot:hover,
+.cal-slot:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+  transition-duration: 0.12s;
+}
+
+/* Целый час в режимах недели и дня.
+
+   Четверть часа была слишком мелкой мишенью: полоса в пятнадцать
+   пикселей требует прицеливания, а промах ставит приём на другое
+   время. Час — спокойная цель, а точные минуты выбираются потом,
+   в самом окне записи, где для этого есть место и подписи. */
+.cal-slot.hour {
+  inset: auto 2px auto 2px;
+}
+
+/* Слой записи лежит ниже всего остального.
+
+   Здесь стояло правило «всем детям клетки position: relative», и оно
+   сломало сетку: линии часов и метка текущего времени позиционированы
+   абсолютно, а relative выбил их из своих координат — границы клеток
+   исчезли во всех режимах. Поднимать нужно точечно и не трогая
+   способ позиционирования. */
+.cal-daynum,
+.cal-cell-body { position: relative; z-index: 1; }
+
+.cal-line,
+.cal-now { z-index: 1; }
+
+.cal-col .cal-card { z-index: 2; }

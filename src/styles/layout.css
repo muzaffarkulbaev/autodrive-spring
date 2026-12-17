@@ -1,0 +1,641 @@
+/* ═══════════════════════════════════════════════════════════════
+   КАРКАС — механика панелей воспроизведена из Operate:
+   плавающие карточки, гаттер-ресайзер между ними, сворачивание
+   в плавающую полоску с иконками.
+   ═══════════════════════════════════════════════════════════════ */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* ─────────────────────────── ТОПБАР ─────────────────────────── */
+.topbar {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Тот же отступ, что у карточек-панелей ниже, — весь экран держит
+     один периметр */
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.topbar-right { flex-shrink: 0; }
+
+.product-mark {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  padding-left: var(--s-1);
+}
+
+.product-mark .mark-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.page-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding-left: var(--s-3);
+  margin-left: var(--s-1);
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-mark { flex-shrink: 0; }
+
+/* Поиск в шапке */
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 240px;
+  height: 30px;
+  padding: 0 var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  transition: border-color 0.15s ease;
+}
+
+.topbar-search:focus-within { border-color: var(--border-hover); }
+.topbar-search input { width: 100%; font-size: 12px; }
+.topbar-search input::placeholder { color: var(--text-tertiary); }
+
+/* Кнопка-иконка в шапке */
+.icon-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.icon-btn .badge-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--bg);
+}
+
+/* ─────────────────────────── ТЕЛО ─────────────────────────── */
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--gutter);
+  background: var(--bg);
+}
+
+/* ─────────────────────────── РЕСАЙЗЕР ─────────────────────────── */
+/* Ресайзер и есть зазор между двумя карточками: вся его ширина —
+   зона захвата, а внутри по центру — вертикальная пилюля-грип */
+.resizer {
+  flex: 0 0 var(--gutter);
+  width: var(--gutter);
+  position: relative;
+  z-index: 20;
+  cursor: col-resize;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.15s ease;
+  pointer-events: none;
+}
+
+.resizer:hover::after { background: var(--border-hover); }
+.resizer.dragging::after { background: var(--accent); }
+
+.app.sidebar-collapsed .resizer[data-target='sidebar'],
+.app.panel-collapsed .resizer[data-target='panel'] { display: none; }
+
+/* ─────────────────────────── ПАНЕЛИ ─────────────────────────── */
+.sidebar,
+.right-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+  overflow-y: auto;
+  /* Обязательно явно. Когда одна ось auto, вторая перестаёт быть visible
+     и тоже становится прокручиваемой — отсюда брался горизонтальный скролл
+     при сжатии панели до минимума. Содержимое вместо этого ужимается. */
+  overflow-x: hidden;
+  transition:
+    width 0.28s var(--ease-panel),
+    opacity 0.18s ease,
+    transform 0.28s var(--ease-panel);
+}
+
+/* Во время перетаскивания анимация ширины только мешает */
+.app.resizing .sidebar,
+.app.resizing .right-panel { transition: none; }
+
+.sidebar {
+  width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--s-3);
+}
+
+.right-panel {
+  width: var(--panel-w);
+  padding: 0 var(--s-6) var(--s-6);
+}
+
+.app.sidebar-collapsed .sidebar {
+  width: 0;
+  opacity: 0;
+  transform: translateX(-12px);
+  border-width: 0;
+  overflow: hidden;
+}
+
+.app.panel-collapsed .right-panel {
+  width: 0;
+  opacity: 0;
+  transform: translateX(12px);
+  border-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  overflow: hidden;
+}
+
+/* ─────────── Кнопка сворачивания — живёт внутри своей панели ─────────── */
+.panel-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.panel-toggle:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) var(--s-3) var(--s-2) var(--s-4);
+  background: var(--bg-secondary);
+}
+
+.sidebar-head .nav-label { padding: 0; }
+
+/* Кнопка сворачивания закреплена: при прокрутке панели она уезжала
+   вверх, и свернуть панель можно было только домотав обратно.
+   Отрицательные поля растягивают фон на всю ширину панели, иначе
+   контент просвечивал бы по краям под закреплённой шапкой. */
+.panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  /* Отступ снизу убран: под кнопкой сразу идёт заголовок «Сделка»,
+     и лишний зазор отбрасывал всё содержимое панели вниз */
+  margin: 0 calc(var(--s-6) * -1) 0;
+  padding: 10px var(--s-5) var(--s-2);
+  background: var(--bg-secondary);
+}
+
+/* Первый заголовок в панели прижимается к кнопке сворачивания */
+.right-panel > .panel-head + .panel-title { padding-top: 0; }
+
+/* ─────────── Плавающая полоска — подменяет свёрнутую панель ─────────── */
+.float-bar {
+  position: absolute;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 0.2s ease, transform 0.24s var(--ease-panel);
+}
+
+.float-bar.left { left: 0; }
+.float-bar.right { right: 0; }
+
+.app.sidebar-collapsed .float-bar.left,
+.app.panel-collapsed .float-bar.right {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.float-bar .bar-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.float-bar .bar-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.float-bar .bar-item.active {
+  background: var(--accent-muted);
+  color: var(--accent-text);
+}
+
+.float-bar .bar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--border-light);
+}
+
+/* Аватар в свёрнутом меню: круглый, чтобы отличаться от квадратных
+   иконок разделов и читаться как «это про пользователя, не про навигацию» */
+.float-bar .bar-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.float-bar .bar-avatar:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+/* ─────────────────────────── НАВИГАЦИЯ ─────────────────────────── */
+.nav-section { margin-bottom: var(--s-2); }
+
+.nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  padding: var(--s-2) var(--s-4) var(--s-1);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: calc(100% - var(--s-4));
+  min-width: 0;
+  padding: 6px var(--s-4);
+  margin: 0 var(--s-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text-secondary);
+  border-radius: var(--r-sm);
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+/* Длинное название обрезается многоточием, а не распирает панель */
+.nav-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.nav-item .icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.nav-item.active .icon { color: var(--accent); }
+
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  background: var(--accent-muted);
+  color: var(--accent-text);
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────── Профиль внизу сайдбара ─────────── */
+.sidebar-footer {
+  margin-top: auto;
+  padding: var(--s-3) var(--s-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.profile-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-2);
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: background 0.1s ease;
+}
+
+.profile-btn:hover { background: var(--surface); }
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  border: 1px solid var(--border-light);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.profile-meta {
+  /* Оба элемента были span, то есть строчные, и вставали в одну строку —
+     имя и роль слипались. Нужна колонка. */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.profile-name {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-role {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─────────────────────────── ЦЕНТР ─────────────────────────── */
+.main {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background: transparent;
+  position: relative;
+}
+
+.main-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0 var(--s-6) var(--s-6);
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+/* Обычные страницы растут по содержимому и скроллятся вместе с центром.
+   Страницы с собственной прокруткой (доска) помечены .page-full и
+   вместо этого занимают ровно доступную высоту. */
+.page { flex: 0 0 auto; }
+
+/* Отступ сверху постоянный и всегда оставляет место под плавающие
+   полоски. Раньше он менялся при сворачивании панелей, и содержимое
+   прыгало вверх-вниз при каждом переключении. */
+.page { padding-top: 52px; }
+
+.page-header { margin-bottom: var(--s-5); }
+
+/* Название раздела живёт только в шапке — на странице оно дублировалось.
+   Здесь остаётся лишь пояснение, а место наверху освобождается под
+   тулбар раздела (режимы, фильтр, сортировка, поиск) на этапах 3 и 8. */
+.page-lead {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-4) 0 var(--s-3);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+/* ─────────────────────────── ЗАГЛУШКИ ЭТАПОВ ─────────────────────────── */
+/* Временные — заменяются по мере прохождения плана */
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-8);
+  background: var(--bg-secondary);
+  border: 1px dashed var(--border-light);
+  border-radius: var(--r-lg);
+}
+
+.stub-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--accent-muted);
+  color: var(--accent-text);
+}
+
+.stub-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  /* Ширина контейнера всегда важнее — иначе при узкой панели текст
+     распирает её и возвращает горизонтальный скролл */
+  max-width: min(46ch, 100%);
+  overflow-wrap: break-word;
+}
+
+.panel-empty {
+  padding: var(--s-4) 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  max-width: min(34ch, 100%);
+  overflow-wrap: break-word;
+}
+
+/* ─────────── Панель проверки данных — временная, этап 1 ─────────── */
+.datacheck {
+  margin-top: var(--s-4);
+  padding: var(--s-5);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+
+.datacheck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.datacheck-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-3) var(--s-8);
+  margin-top: var(--s-4);
+}
+
+.datacheck-list { min-width: 0; }
+
+.datacheck-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.datacheck-row:last-child { border-bottom: none; }
+
+.datacheck-row dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.datacheck-row dd {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.datacheck code {
+  padding: 1px 5px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--accent-text);
+}
+
+.btn-quiet {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-quiet:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}

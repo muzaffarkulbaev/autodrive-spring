@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+.idea/
+*.log
+.impeccable/
+.env
+.env.*
+!.env.example
+backend/coverage/
+backend/logs/

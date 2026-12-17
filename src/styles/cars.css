@@ -1,0 +1,197 @@
+/* ═══════════════════════════════════════════════════════════════
+   КАТАЛОГ АВТОМОБИЛЕЙ
+   ═══════════════════════════════════════════════════════════════ */
+
+.cars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--s-3);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-bottom: var(--s-5);
+}
+
+.car-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.car-card:hover {
+  background: var(--surface);
+  border-color: var(--border-hover);
+}
+
+.car-card.active {
+  background: var(--surface-active);
+  border-color: var(--border-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Фон у снимков прозрачный, поэтому тень рисуем сами — без неё
+   автомобиль висит в воздухе */
+/* ─────────────── СНИМОК АВТОМОБИЛЯ ───────────────
+   Базовый класс обёртки. Модификаторы (.car-photo, .car-hero,
+   .picker-photo, .deal-car-photo) лежат на этом же элементе и задают
+   только окружение. */
+.car-shot {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 3 / 2;
+}
+
+/* Без ограничения по ширине снимок выводится в натуральные 900px
+   и распирает всё вокруг */
+.car-shot img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.25s var(--ease-panel);
+}
+
+.car-card:hover .car-shot img { transform: scale(1.03); }
+
+.car-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.car-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.car-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.car-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--warning);
+  background: var(--warning-muted);
+  border-radius: var(--r-sm);
+}
+
+.car-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.car-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.car-trims {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─────────────────── ПАНЕЛЬ МОДЕЛИ ─────────────────── */
+.car-details { display: flex; flex-direction: column; }
+
+/* Модификаторы: только отступы и фон, пропорция уже задана .car-shot */
+.car-photo { padding: var(--s-3) var(--s-3) 0; flex-shrink: 0; }
+
+.car-hero { padding: var(--s-2) 0 var(--s-3); }
+
+.car-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.car-price-big {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.car-calc { margin-top: var(--s-3); }
+
+/* Снимок в модалке выбора автомобиля */
+/* Снимок в модалке фиксирован по высоте: комплектация и характеристики
+   под ним не должны уезжать за пределы окна */
+.picker-photo {
+  padding: var(--s-2);
+  height: 172px;
+  aspect-ratio: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+/* Снимок автомобиля в панели сделки — компактнее, чем в каталоге */
+.deal-car-photo {
+  max-width: 240px;
+  margin: 0 auto var(--s-3);
+  padding-top: var(--s-2);
+}
+
+/* ─────────────────── ЦВЕТ КУЗОВА ─────────────────── */
+.paint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+button.paint:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.paint.active {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Обводка у кружка обязательна: белая краска на светлой теме иначе
+   сливается с фоном карточки */
+.paint-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+  flex-shrink: 0;
+}

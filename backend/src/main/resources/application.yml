@@ -1,0 +1,29 @@
+server:
+  port: ${PORT:3000}
+spring:
+  application:
+    name: autodrive-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/autodrive_spring}
+    username: ${DB_USER:autodrive_spring}
+    password: ${DB_PASSWORD:CHANGE_ME}
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: always
+logging:
+  file:
+    name: ${AUTODRIVE_LOG_FILE:logs/autodrive.log}
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level requestId=%X{requestId:-none} [%thread] %logger{40} - %msg%n"
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
+autodrive:
+  seed: ${DEMO_SEED:true}
+  cors-origin: ${CORS_ORIGIN:http://localhost:5173}
+  session-ttl-hours: ${SESSION_TTL_HOURS:24}
+  fake-bank-default-scenario: ${FAKE_BANK_DEFAULT_SCENARIO:approved}
+  fake-webhook-secret: ${FAKE_WEBHOOK_SECRET:CHANGE_ME_123}

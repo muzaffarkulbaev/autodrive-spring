@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info: { title: AutoDrive Fake Telephony Provider, version: 1.0.0 }
+paths:
+  /calls:
+    post:
+      operationId: emitFakeIncomingCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [externalCallId, phone, operatorId, occurredAt]
+              properties:
+                externalCallId: { type: string }
+                phone: { type: string }
+                operatorId: { type: string, format: uuid }
+                occurredAt: { type: string, format: date-time }
+      responses:
+        '202': { description: Event accepted idempotently. }

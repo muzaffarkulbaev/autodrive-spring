@@ -1,0 +1,910 @@
+/* ═══════════════════════════════════════════════════════════════
+   РАЗДЕЛ СДЕЛОК — тулбар, доска, карточки
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Страница на всю высоту: скроллятся колонки внутри доски, а не
+   страница целиком — иначе шапки колонок уезжают вверх и перестаёт быть
+   видно, куда смотришь */
+.page-full {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* ─────────────────────────── ТУЛБАР ─────────────────────────── */
+/* Линия отделяет постоянные кнопки раздела от его содержимого: без неё
+   тулбар и первая строка данных читались как один блок */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin: 0 calc(var(--s-6) * -1) var(--s-4);
+  padding: 0 var(--s-6) var(--s-3);
+  border-bottom: 1px solid var(--border);
+  /* Никакого переноса: при нехватке места кнопки теряют подписи,
+     а не уезжают на вторую строку */
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.toolbar-group.right { margin-left: auto; }
+
+.toolbar-count {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-quiet:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+  border-color: var(--border);
+  background: transparent;
+}
+
+.btn-quiet:disabled:hover { background: transparent; border-color: var(--border); }
+
+/* Кнопка с иконкой: подпись — отдельный элемент, чтобы её можно было
+   убрать, не трогая саму иконку */
+.btn-quiet.has-icon,
+.btn-accent.has-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn-quiet.has-icon svg,
+.btn-accent.has-icon svg { flex-shrink: 0; }
+
+.btn-accent.sm {
+  height: 28px;
+  padding: 0 var(--s-4);
+  font-size: 12px;
+}
+
+.btn-accent:disabled {
+  background: var(--surface);
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.btn-accent:disabled:hover { background: var(--surface); }
+
+/* ─────────── Переключатель режимов ─────────── */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.segment {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px var(--s-3);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-disabled);
+  border-radius: 4px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.segment:not(:disabled) { color: var(--text-secondary); }
+.segment:not(:disabled):hover { background: var(--surface-hover); color: var(--text-primary); }
+.segment:disabled { cursor: default; }
+
+.segment.active {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+
+.segment.active svg { color: var(--accent); }
+.segment svg { flex-shrink: 0; }
+
+/* ─────────── Сжатие тулбара по ширине центра ───────────
+   Контейнерные запросы, а не медиа: важна ширина рабочей области, а не
+   окна. Растянуть панели можно и на широком экране — именно тогда ряд
+   и ломался. Порядок ступеней от наименее нужного к наиболее нужному. */
+
+.main-content { container-type: inline-size; container-name: work; }
+
+/* 1. Счётчик — до голого числа */
+@container work (max-width: 780px) {
+  .toolbar-count .btn-label { display: none; }
+}
+
+/* 2. Действия слева — до иконок */
+@container work (max-width: 700px) {
+  .toolbar-group:not(.right) .btn-label { display: none; }
+  .toolbar-group:not(.right) .btn-quiet { padding: 4px 7px; }
+}
+
+/* 3. «Добавить» — до иконки */
+@container work (max-width: 560px) {
+  .btn-accent.sm .btn-label { display: none; }
+  .btn-accent.sm { padding: 0 var(--s-3); }
+}
+
+/* 4. Режимы — до иконок. Уходят последними: переключение вида нужнее
+      всего остального в этом ряду */
+@container work (max-width: 470px) {
+  .segment .btn-label { display: none; }
+  .segment { padding: 3px 7px; }
+}
+
+/* ─────────────────────────── ДОСКА ─────────────────────────── */
+.board {
+  display: flex;
+  gap: var(--s-3);
+  flex: 1;
+  min-height: 0;
+  /* Пять колонок редко влезают целиком — доска скроллится вбок сама,
+     не заставляя двигать всю страницу */
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: var(--s-4);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 232px;
+  min-width: 232px;
+  max-width: 320px;
+  min-height: 0;
+}
+
+.column-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-1) var(--s-3);
+  flex-shrink: 0;
+}
+
+.column-tag {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tag-color, var(--text-secondary));
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.column-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px;
+}
+
+.column-empty {
+  padding: var(--s-4) 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-disabled);
+}
+
+/* ─────────────────────────── КАРТОЧКА ─────────────────────────── */
+.deal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  text-align: left;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  flex-shrink: 0;
+  /* transform в transition не указан намеренно: им управляет FLIP,
+     который ставит собственный transition на время перемещения */
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.deal-card:hover {
+  background: var(--surface);
+  border-color: var(--border-hover);
+}
+
+/* Выбранная карточка заметно светлее наведённой и держит акцентную
+   полосу слева: менеджер должен видеть, с кем он работает прямо сейчас,
+   даже отведя курсор в сторону. Одной рамки для этого мало — она
+   теряется среди других карточек. */
+/* Рамки по периметру здесь нет намеренно: акцентный бордер вокруг всей
+   карточки читался как кольцо и спорил с подсветкой перехода. Выбор
+   обозначают светлый фон и полоса слева. */
+.deal-card.active {
+  background: var(--surface-active);
+  border-color: var(--border-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.deal-card.active .deal-name { color: var(--text-primary); }
+
+/* Метка недавнего действия. Намеренно слабая — она подсказывает, а не
+   кричит; логика снятия появится вместе с действиями на этапе 4 */
+.deal-card.unseen { border-left: 2px solid var(--accent); }
+
+.deal-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.avatar.sm {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.deal-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deal-chevron {
+  font-size: 13px;
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}
+
+.deal-date {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.deal-car {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deal-bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+/* Метка приоритета: обводка и текст цветом уровня, фон обычный */
+.priority {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 26px;
+  padding: 0 3px;
+  font-size: 7px;
+  line-height: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border: 1px solid currentColor;
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+
+/* Низкий — серый, средний — жёлтый, высокий — красный: шкала идёт
+   от спокойного к тревожному */
+.priority.tone-low { color: var(--text-tertiary); }
+.priority.tone-med { color: var(--warning); }
+.priority.tone-high { color: var(--danger); }
+
+.deal-price {
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.deal-status {
+  margin-left: auto;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deal-status.tone-stage { color: var(--tag-color, var(--text-secondary)); }
+.deal-status.tone-info { color: var(--info); background: var(--info-muted); border-color: transparent; }
+.deal-status.tone-success { color: var(--success); background: var(--success-muted); border-color: transparent; }
+.deal-status.tone-muted { color: var(--text-tertiary); }
+
+/* Продано — заливкой, а не цветом текста. Это единственный статус,
+   который означает результат, а не шаг работы: в длинном списке его
+   надо находить, не читая. */
+.deal-status.tone-sold {
+  color: var(--sold-text);
+  background: var(--sold-bg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* ═══════════════════ ПАНЕЛЬ ДЕТАЛЕЙ ═══════════════════ */
+.details { display: flex; flex-direction: column; }
+
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Панель начинается сразу под кнопкой, без пустой полосы сверху */
+.details { padding-top: var(--s-1); }
+
+.details-id { min-width: 0; flex: 1; }
+
+.details-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.details-stage {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.details-status {
+  margin-top: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.details-status.tone-info { color: var(--info); background: var(--info-muted); border-color: transparent; }
+.details-status.tone-success { color: var(--success); background: var(--success-muted); border-color: transparent; }
+.details-status.tone-muted { color: var(--text-tertiary); }
+
+.details-status.tone-sold {
+  color: var(--sold-text);
+  background: var(--sold-bg);
+  border-color: transparent;
+}
+
+/* Подстатус оформления красится в цвет своего этапа — тот же, что
+   на карточке в колонке */
+.details-status.tone-stage {
+  color: var(--tag-color, var(--text-secondary));
+  border-color: var(--border-light);
+}
+
+/* Точка того же цвета: одного текста мало, чтобы этап читался с полувзгляда */
+.details-status.tone-stage::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--tag-color, currentColor);
+}
+
+.details-list { display: flex; flex-direction: column; }
+
+.details-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.details-row:last-child { border-bottom: none; }
+
+.details-row dt {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.details-row dd {
+  font-size: 12px;
+  color: var(--text-primary);
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.details-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  padding: var(--s-4);
+  border: 1px dashed var(--border-light);
+  border-radius: var(--r-md);
+}
+
+.details-soon p {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  max-width: min(34ch, 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   РЕЖИМ СПИСКА
+   ═══════════════════════════════════════════════════════════════ */
+
+.list-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding-bottom: var(--s-4);
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+/* Шапка остаётся на виду при прокрутке — иначе, уйдя вниз по длинному
+   списку, невозможно понять, по какому столбцу идёт сортировка */
+.list thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0 var(--s-2) var(--s-2);
+  text-align: left;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.list thead th.right { text-align: right; }
+
+.th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.th-btn:hover { background: var(--surface); color: var(--text-secondary); }
+.th-btn.active { color: var(--accent-text); }
+
+.th-arrow { font-size: 10px; opacity: 0.4; }
+.th-btn:hover .th-arrow { opacity: 0.8; }
+.th-btn.active .th-arrow { opacity: 1; }
+
+.list-row {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.list-row td {
+  padding: var(--s-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.list-row:hover td { background: var(--surface); }
+
+/* Та же логика, что на доске: выбранная строка светлее наведённой */
+.list-row.active td { background: var(--surface-active); }
+.list-row.active td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.list-row.active .cell-name { color: var(--text-primary); }
+.list-row.unseen td:first-child { box-shadow: inset 2px 0 0 var(--accent-muted); }
+.list-row.debt td:first-child { box-shadow: inset 2px 0 0 var(--danger); }
+
+.list-row.expanded td { border-bottom-color: transparent; }
+
+.cell-client {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.cell-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list td.muted { color: var(--text-secondary); }
+.list td.right { text-align: right; }
+.list td.overdue { color: var(--danger); font-weight: 600; }
+
+.list td .deal-status { margin-left: 0; }
+.list td .debt-badge { margin-left: var(--s-2); }
+
+/* Раскрытая строка: таймлайн разворачивается прямо в таблице,
+   раздвигая соседние строки вниз */
+/* Отступ сверху такой же, как снизу: без него блок прилипал к строке
+   клиента и выглядел съехавшим вверх */
+.list-detail td {
+  padding: var(--s-2) var(--s-2) var(--s-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-inner {
+  padding: var(--s-3) var(--s-4);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  animation: row-open 0.24s var(--ease-panel);
+}
+
+@keyframes row-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* В раскрытой строке таймлайн лежит горизонтально: вертикальный занял бы
+   пол-экрана и оттеснил остальные строки далеко вниз */
+.detail-inner .timeline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--s-5);
+}
+
+.detail-inner .tl-step { padding-bottom: 0; align-items: center; }
+.detail-inner .tl-step:not(:last-child)::before { display: none; }
+.detail-inner .tl-body { flex-direction: column; gap: 1px; align-items: flex-start; }
+
+/* ═══════════════════ ФИЛЬТР, ПОИСК, СОРТИРОВКА ═══════════════════ */
+
+/* Кнопка с применённым отбором подсвечена: иначе, вернувшись к разделу
+   позже, менеджер не поймёт, почему видит не всех клиентов */
+.btn-quiet.on {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-muted);
+}
+
+.btn-count {
+  min-width: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--r-sm);
+}
+
+.toolbar-count.filtered { color: var(--accent-text); }
+
+/* ─────────── Поиск ─────────── */
+/* Обводка одна: у самого поля. Раньше поверх неё ложился системный
+   контур фокуса на input, и получалась двойная лаймовая рамка. */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 26px;
+  padding: 0 var(--s-2);
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--r-sm);
+  min-width: 0;
+  transition: border-color 0.15s ease;
+}
+
+.search-box:focus-within { border-color: var(--accent); }
+.search-box input:focus-visible { outline: none; }
+
+.search-box svg { flex-shrink: 0; color: var(--text-tertiary); }
+
+.search-box input {
+  width: 148px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.search-count {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.search-clear {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  padding: 0 2px;
+}
+
+.search-clear:hover { color: var(--text-primary); }
+
+/* ─────────── Панель фильтров ─────────── */
+.filters-pop { padding: var(--s-3); }
+
+.filters { display: flex; flex-direction: column; gap: var(--s-3); }
+
+.filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.filters-head .link-btn { padding: 0; }
+
+.filter-group { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.filter-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+/* Значения ложатся в ряд и переносятся: в узкой колонке названия
+   вроде «Тест-драйв» разрывались по слогам */
+.filter-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.filter-options .chip { white-space: nowrap; }
+
+.chip.sm { padding: 3px 8px; font-size: 11px; }
+
+/* Подстатусы оформления сдвинуты — видно, что они вложены в этап */
+.chip.sm.nested { opacity: 0.85; border-style: dashed; }
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.filter-row input { accent-color: var(--accent); }
+
+/* ─────────── Подсветка найденных ───────────
+   Поиск не скрывает несовпавших, а приглушает их: так найденные видны
+   в своём контексте — в своей колонке и на своём месте в расписании,
+   а картина доски не разрушается ради одного запроса. */
+.deal-card.dimmed,
+.cal-card.dimmed,
+.list-row.dimmed td {
+  opacity: 0.28;
+  transition: opacity 0.2s ease;
+}
+
+/* Найденные ничем не помечаются: они и так единственные видимые
+   в полную силу. Акцентная обводка спорила с рамкой просроченных
+   и сбивала — у части совпавших она была, у части нет. */
+
+/* Строка при перестановке едет за счёт transform, поэтому в transition
+   его быть не должно — иначе FLIP спорит сам с собой */
+.list-row { transition: background 0.12s ease; }
+
+/* ═══════════════════ СКЛАДНЫЕ СЕКЦИИ ПАНЕЛИ ═══════════════════ */
+
+.panel-section { display: flex; flex-direction: column; }
+
+/* Заголовок-кнопка на всю ширину: попасть по нему легко, а стрелка
+   сразу говорит, что раздел складывается */
+.panel-title.section-toggle {
+  width: 100%;
+  text-align: left;
+  border-radius: var(--r-sm);
+  transition: color 0.12s ease;
+}
+
+.panel-title.section-toggle:hover { color: var(--text-secondary); }
+
+.section-chevron {
+  display: inline-flex;
+  width: 10px;
+  font-size: 9px;
+  color: var(--text-disabled);
+  transform: rotate(-90deg);
+  transition: transform 0.18s var(--ease-panel), color 0.12s ease;
+}
+
+.section-chevron.open { transform: rotate(0deg); }
+.panel-title.section-toggle:hover .section-chevron { color: var(--text-secondary); }
+
+.section-body { animation: section-open 0.2s var(--ease-panel); }
+
+@keyframes section-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Ссылка истории событий помельче: она вспомогательная и не должна
+   спорить с заголовками секций */
+.link-btn.sm { font-size: 11px; padding: var(--s-1) 0 var(--s-2); }
+
+/* ═══════════════════════════════════════════════════════════════
+   АРХИВ
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Разрезы архива. Одна сделка попадает в несколько сразу — счётчик
+   рядом с названием сразу показывает, есть ли там что смотреть */
+.archive-views {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  padding-bottom: var(--s-4);
+  flex-shrink: 0;
+}
+
+.archive-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 5px var(--s-4);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.archive-tab:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.archive-tab.active {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.archive-tab-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+
+.archive-tab.active .archive-tab-count { color: var(--accent-text); }
+
+/* ─────────── Итог в панели ─────────── */
+.archive-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px dashed var(--border-light);
+}
+
+.archive-verdict { font-size: 12px; font-weight: 600; }
+.archive-summary.sold .archive-verdict { color: var(--success); }
+.archive-summary.lost .archive-verdict { color: var(--text-secondary); }
+
+.archive-note { font-size: 11px; color: var(--text-tertiary); }
+
+/* Кнопка скрытия таймлайна в раскрытой строке */
+.detail-inner { position: relative; padding-right: var(--s-8); }
+
+.detail-hide {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.detail-hide:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+/* Метки приоритета в фильтре выглядят так же, как на карточках */
+.chip.sm.prio {
+  min-width: 44px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  justify-content: center;
+}
+
+.chip.sm.prio-low { color: var(--text-tertiary); border-color: var(--text-tertiary); }
+.chip.sm.prio-med { color: var(--warning); border-color: var(--warning); }
+.chip.sm.prio-high { color: var(--danger); border-color: var(--danger); }
+
+.chip.sm.prio.active { background: var(--accent-muted); }
+
+/* Отказ: статус словом, причина рядом приглушённо */
+.details-status.tone-danger {
+  color: var(--danger);
+  background: var(--danger-muted);
+  border-color: transparent;
+}
+
+.status-hint {
+  margin-left: var(--s-2);
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.list td .deal-status.tone-danger,
+.deal-status.tone-danger {
+  color: var(--danger);
+  background: var(--danger-muted);
+  border-color: transparent;
+}

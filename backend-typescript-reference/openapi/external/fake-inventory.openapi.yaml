@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info: { title: AutoDrive Fake Inventory Provider, version: 1.0.0 }
+paths:
+  /vehicles:
+    get:
+      operationId: listFakeInventory
+      responses:
+        '200':
+          description: Inventory.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+  /vehicles/{vin}/reservation:
+    put:
+      operationId: reserveFakeInventoryVehicle
+      parameters:
+        - { name: vin, in: path, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [dealId]
+              properties: { dealId: { type: string, format: uuid } }
+      responses:
+        '200': { description: Reserved, content: { application/json: { schema: { $ref: '#/components/schemas/Vehicle' } } } }
+        '409': { description: VIN already reserved. }
+    delete:
+      operationId: releaseFakeInventoryVehicle
+      parameters:
+        - { name: vin, in: path, required: true, schema: { type: string } }
+        - { name: dealId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Reservation released. }
+components:
+  schemas:
+    Vehicle:
+      type: object
+      additionalProperties: false
+      required: [vin, trimId, colorId, status]
+      properties:
+        vin: { type: string }
+        trimId: { type: string, format: uuid }
+        colorId: { type: string, format: uuid }
+        status: { type: string, enum: [AVAILABLE, RESERVED, SOLD, SERVICE] }
+        reservedDealId: { type: [string, 'null'], format: uuid }

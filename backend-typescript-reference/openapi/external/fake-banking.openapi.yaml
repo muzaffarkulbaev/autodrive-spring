@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info: { title: AutoDrive Fake Banking Provider, version: 1.0.0 }
+servers: [{ url: http://localhost:3000/api/v1/dev/fake-bank }]
+paths:
+  /applications:
+    post:
+      operationId: submitFakeCreditApplication
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Application' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } } }
+  /applications/{externalApplicationId}:
+    get:
+      operationId: getFakeCreditApplication
+      parameters:
+        - { name: externalApplicationId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Current decision, content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } } }
+components:
+  schemas:
+    Application:
+      type: object
+      additionalProperties: false
+      required: [dealId, amount, scenario]
+      properties:
+        dealId: { type: string, format: uuid }
+        amount: { type: string, pattern: '^[0-9]+$' }
+        scenario: { type: string, enum: [approved, declined, debt, manual_review, provider_error, timeout, delayed_approved, expired] }
+    Decision:
+      type: object
+      additionalProperties: false
+      required: [externalApplicationId, status, decidedAt]
+      properties:
+        externalApplicationId: { type: string }
+        status: { type: string, enum: [draft, pending, approved, declined, manual_review, expired, cancelled, provider_error] }
+        reasonCode: { type: [string, 'null'] }
+        approvedAmount: { type: [string, 'null'], pattern: '^[0-9]+$' }
+        annualRate: { type: [string, 'null'] }
+        termMonths: { type: [integer, 'null'] }
+        downPaymentPercent: { type: [integer, 'null'] }
+        validUntil: { type: [string, 'null'], format: date-time }
+        decidedAt: { type: string, format: date-time }

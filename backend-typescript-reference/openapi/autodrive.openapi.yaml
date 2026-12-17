@@ -1,0 +1,1102 @@
+openapi: 3.1.0
+info:
+  title: AutoDrive CRM API
+  version: 1.0.0
+  description: |
+    Contract-first API for the AutoDrive dealership CRM. Money is represented
+    as a decimal string in UZS. All timestamps are RFC 3339 instants.
+servers:
+  - url: http://localhost:3000/api/v1
+tags:
+  - name: System
+  - name: Auth
+  - name: Users
+  - name: Catalog
+  - name: Clients
+  - name: Deals
+  - name: Ratings
+  - name: Analytics
+  - name: Audit
+  - name: Development
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok }
+  /readiness:
+    get:
+      tags: [System]
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: Process and PostgreSQL are ready.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ready }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { login: m.1, password: mgr2026 }
+      responses:
+        '200':
+          description: Authenticated session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      responses:
+        '204': { description: Session revoked. }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      description: Head and admin can list salon employees.
+      parameters:
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/RoleCode' }
+      responses:
+        '200':
+          description: Employees.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+  /catalog/cars:
+    get:
+      tags: [Catalog]
+      operationId: listCars
+      responses:
+        '200':
+          description: Active car models with trims and colors.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Car' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /catalog/inventory:
+    get:
+      tags: [Catalog]
+      operationId: listInventory
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/InventoryStatus' }
+        - name: trimId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Local fake inventory.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/InventoryVehicle' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /clients:
+    get:
+      tags: [Clients]
+      operationId: listClients
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Role-scoped clients.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+    post:
+      tags: [Clients]
+      operationId: createClient
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateClientRequest' }
+      responses:
+        '201':
+          description: Client created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /clients/{clientId}:
+    get:
+      tags: [Clients]
+      operationId: getClient
+      parameters:
+        - { $ref: '#/components/parameters/ClientId' }
+      responses:
+        '200':
+          description: Client details.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /deals:
+    get:
+      tags: [Deals]
+      operationId: listDeals
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: stage
+          in: query
+          schema: { $ref: '#/components/schemas/DealStage' }
+        - name: subStage
+          in: query
+          schema: { $ref: '#/components/schemas/DealSubStage' }
+        - name: managerId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: archived
+          in: query
+          schema: { type: boolean }
+        - name: board
+          in: query
+          description: Include active deals and today's sold deals.
+          schema: { type: boolean, default: false }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, updatedAt, name, price, stage]
+            default: createdAt
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+      responses:
+        '200':
+          description: Role-scoped deals.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+    post:
+      tags: [Deals]
+      operationId: createDeal
+      description: Operator creates and auto-assigns a lead; manager creates a deal assigned to self.
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDealRequest' }
+            example:
+              client: { fullName: Азиз Рахимов, phone: '+998 90 123-45-67' }
+              source: Колл-центр
+              interestedCarId: 11111111-1111-4111-8111-111111111111
+              pinned: false
+      responses:
+        '201':
+          description: Deal created.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /deals/{dealId}:
+    get:
+      tags: [Deals]
+      operationId: getDeal
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+      responses:
+        '200':
+          description: Deal details.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /deals/{dealId}/history:
+    get:
+      tags: [Deals]
+      operationId: getDealHistory
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+      responses:
+        '200':
+          description: Append-only timeline.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DealEvent' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /deals/{dealId}/actions/schedule-meeting:
+    post:
+      tags: [Deals]
+      operationId: scheduleMeeting
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/book-test-drive:
+    post:
+      tags: [Deals]
+      operationId: bookTestDrive
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookTestDriveRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/complete-test-drive:
+    post:
+      tags: [Deals]
+      operationId: completeTestDrive
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/start-processing:
+    post:
+      tags: [Deals]
+      operationId: startProcessing
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartProcessingRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/check-finance:
+    post:
+      tags: [Deals]
+      operationId: checkFinance
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinanceCheckRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/DealUpdated' }
+        '202':
+          description: Provider decision is pending or under manual review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinanceCheckResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '409': { $ref: '#/components/responses/DealConflict' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '503': { $ref: '#/components/responses/BankUnavailable' }
+  /deals/{dealId}/actions/retry-finance:
+    post:
+      tags: [Deals]
+      operationId: retryFinance
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinanceCheckRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '202': { description: Decision pending, content: { application/json: { schema: { $ref: '#/components/schemas/FinanceCheckResponse' } } } }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' }, '503': { $ref: '#/components/responses/BankUnavailable' } }
+  /deals/{dealId}/actions/sign-contract:
+    post:
+      tags: [Deals]
+      operationId: signContract
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignContractRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/confirm-payment:
+    post:
+      tags: [Deals]
+      operationId: confirmPayment
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '202': { description: Payment pending, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentOperation' } } } }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/advance-delivery:
+    post:
+      tags: [Deals]
+      operationId: advanceDelivery
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/schedule-handover:
+    post:
+      tags: [Deals]
+      operationId: scheduleHandover
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/complete-handover:
+    post:
+      tags: [Deals]
+      operationId: completeHandover
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompleteHandoverRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /deals/{dealId}/actions/reject:
+    post:
+      tags: [Deals]
+      operationId: rejectDeal
+      parameters:
+        - { $ref: '#/components/parameters/DealId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectDealRequest' }
+      responses: { '200': { $ref: '#/components/responses/DealUpdated' }, '400': { $ref: '#/components/responses/ValidationError' }, '401': { $ref: '#/components/responses/AuthenticationError' }, '403': { $ref: '#/components/responses/AccessDenied' }, '409': { $ref: '#/components/responses/DealConflict' }, '412': { $ref: '#/components/responses/VersionConflict' } }
+  /ratings/managers:
+    get:
+      tags: [Ratings]
+      operationId: listManagerRatings
+      responses:
+        '200':
+          description: Manager sees self; head/admin see all managers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ManagerRating' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /dashboard/summary:
+    get:
+      tags: [Analytics]
+      operationId: getDashboardSummary
+      responses:
+        '200':
+          description: Role-scoped current metrics.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardSummary' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /analytics:
+    get:
+      tags: [Analytics]
+      operationId: getAnalytics
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Metrics for the requested period.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analytics' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /audit:
+    get:
+      tags: [Audit]
+      operationId: listAuditLog
+      description: Admin only.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Audit page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditPage' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /notifications:
+    get:
+      tags: [Audit]
+      operationId: listNotifications
+      description: Admin-only fake notification journal.
+      responses:
+        '200':
+          description: Simulated notifications.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+  /dev/integrations/banking/webhooks:
+    post:
+      tags: [Development]
+      operationId: receiveFakeBankWebhook
+      security: []
+      parameters:
+        - name: X-Fake-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankWebhook' }
+      responses:
+        '200':
+          description: Event accepted or already processed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookResult' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /dev/integrations/payments/webhooks:
+    post:
+      tags: [Development]
+      operationId: receiveFakePaymentWebhook
+      security: []
+      parameters:
+        - name: X-Fake-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentWebhook' }
+      responses:
+        '200': { description: Event accepted or already processed, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookResult' } } } }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /dev/integrations/telephony/calls:
+    post:
+      tags: [Development]
+      operationId: createFakeIncomingCall
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FakeCallRequest' }
+      responses:
+        '201':
+          description: Call and lead created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '401': { $ref: '#/components/responses/AuthenticationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-session-token
+  headers:
+    ETag:
+      description: Integer optimistic-lock version in quotes.
+      schema: { type: string, pattern: '^"[1-9][0-9]*"$' }
+      example: '"3"'
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    DealId:
+      name: dealId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Current integer deal version, optionally quoted.
+      schema: { type: string, pattern: '^(W/)?"?[1-9][0-9]*"?$' }
+      example: '"1"'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9._:-]+$' }
+  responses:
+    DealUpdated:
+      description: Deal transition applied.
+      headers:
+        ETag: { $ref: '#/components/headers/ETag' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Deal' }
+    ValidationError:
+      description: Request validation failed.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' }, example: { error: { code: VALIDATION_ERROR, message: Запрос содержит ошибки, details: {}, requestId: 01900000-0000-7000-8000-000000000001 } } } }
+    AuthenticationError:
+      description: Authentication required or invalid.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    AccessDenied:
+      description: Role or ownership does not allow this operation.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    NotFound:
+      description: Resource not found.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Conflict:
+      description: Resource or idempotency conflict.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    DealConflict:
+      description: Invalid transition, occupied time, duplicate credit/payment or reserved VIN.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    VersionConflict:
+      description: If-Match version is stale.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    BankUnavailable:
+      description: Fake provider timeout or temporary error; it is not a client decline.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    RateLimited:
+      description: Too many login attempts.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    ServiceUnavailable:
+      description: Dependency unavailable.
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+  schemas:
+    Uuid: { type: string, format: uuid }
+    Money: { type: string, pattern: '^[0-9]+$', example: '284000000' }
+    RoleCode: { type: string, enum: [operator, manager, head, admin] }
+    DealStage: { type: string, enum: [NEW, MEETING, TEST_DRIVE, PROCESS, SOLD, LOST] }
+    DealSubStage: { type: string, enum: [FINANCE, CONTRACT, PAYMENT, PREPARATION, HANDOVER] }
+    InventoryStatus: { type: string, enum: [AVAILABLE, RESERVED, SOLD, SERVICE] }
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties: { status: { type: string, enum: [ok, ready] } }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [login, password]
+      properties:
+        login: { type: string, minLength: 1, maxLength: 80 }
+        password: { type: string, minLength: 1, maxLength: 200 }
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresAt, user]
+      properties:
+        accessToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, login, fullName, role, active]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        login: { type: string }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/RoleCode' }
+        active: { type: boolean }
+    Car:
+      type: object
+      additionalProperties: false
+      required: [id, model, photoKey, trims, colors]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        model: { type: string }
+        photoKey: { type: string }
+        specs: { type: object, additionalProperties: true }
+        trims:
+          type: array
+          items: { $ref: '#/components/schemas/Trim' }
+        colors:
+          type: array
+          items: { $ref: '#/components/schemas/Color' }
+    Trim:
+      type: object
+      additionalProperties: false
+      required: [id, name, price]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        specs: { type: object, additionalProperties: true }
+    Color:
+      type: object
+      additionalProperties: false
+      required: [id, name, hex]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        hex: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+    InventoryVehicle:
+      type: object
+      additionalProperties: false
+      required: [id, vin, trimId, colorId, status]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        vin: { type: string, pattern: '^[A-HJ-NPR-Z0-9]{17}$' }
+        trimId: { $ref: '#/components/schemas/Uuid' }
+        colorId: { $ref: '#/components/schemas/Uuid' }
+        status: { $ref: '#/components/schemas/InventoryStatus' }
+        reservedDealId: { type: [string, 'null'], format: uuid }
+    Client:
+      type: object
+      additionalProperties: false
+      required: [id, fullName, phone, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        fullName: { type: string }
+        phone: { type: string }
+        email: { type: [string, 'null'], format: email }
+        passport: { type: [string, 'null'] }
+        taxId: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateClientRequest:
+      type: object
+      additionalProperties: false
+      required: [fullName, phone]
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 160 }
+        phone: { type: string, minLength: 7, maxLength: 30 }
+        email: { type: string, format: email }
+        passport: { type: string, maxLength: 50 }
+        taxId: { type: string, maxLength: 50 }
+    ClientPage:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, items]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/Client' } }
+    CreateDealRequest:
+      type: object
+      additionalProperties: false
+      required: [client, source, interestedCarId]
+      properties:
+        client: { $ref: '#/components/schemas/CreateClientRequest' }
+        source: { type: string, enum: [Instagram, Telegram, Сайт, Телефон, Колл-центр] }
+        interestedCarId: { $ref: '#/components/schemas/Uuid' }
+        pinned: { type: boolean, default: false }
+    Deal:
+      type: object
+      additionalProperties: false
+      required: [id, client, managerId, createdById, stage, version, source, pinned, createdAt, updatedAt, appointments, history, contract]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        client: { $ref: '#/components/schemas/Client' }
+        managerId: { $ref: '#/components/schemas/Uuid' }
+        createdById: { $ref: '#/components/schemas/Uuid' }
+        interestedCarId: { type: [string, 'null'], format: uuid }
+        trimId: { type: [string, 'null'], format: uuid }
+        colorId: { type: [string, 'null'], format: uuid }
+        inventoryVehicleId: { type: [string, 'null'], format: uuid }
+        stage: { $ref: '#/components/schemas/DealStage' }
+        subStage: { oneOf: [{ $ref: '#/components/schemas/DealSubStage' }, { type: 'null' }] }
+        source: { type: string }
+        price: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        paymentType: { type: [string, 'null'], enum: [cash, card, credit, installment, leasing, null] }
+        deliveryStep: { type: [string, 'null'], enum: [inspect, clean, accessories, regdocs, ready, null] }
+        debtDeadline: { type: [string, 'null'], format: date-time }
+        lostReason: { type: [string, 'null'] }
+        lostComment: { type: [string, 'null'] }
+        pinned: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        closedAt: { type: [string, 'null'], format: date-time }
+        soldAt: { type: [string, 'null'], format: date-time }
+        archivedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        appointments:
+          type: array
+          items: { $ref: '#/components/schemas/AppointmentSummary' }
+        history:
+          type: array
+          items: { $ref: '#/components/schemas/DealEvent' }
+        contract:
+          oneOf: [{ $ref: '#/components/schemas/ContractSummary' }, { type: 'null' }]
+        rating: { oneOf: [{ $ref: '#/components/schemas/Rating' }, { type: 'null' }] }
+    DealPage:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, items]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/Deal' } }
+    PageMeta:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    DealEvent:
+      type: object
+      additionalProperties: false
+      required: [id, type, label, stage, occurredAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        type: { type: string }
+        label: { type: string }
+        stage: { $ref: '#/components/schemas/DealStage' }
+        subStage: { oneOf: [{ $ref: '#/components/schemas/DealSubStage' }, { type: 'null' }] }
+        metadata: { type: object, additionalProperties: true }
+        occurredAt: { type: string, format: date-time }
+    AppointmentSummary:
+      type: object
+      additionalProperties: false
+      required: [id, kind, status, startsAt, endsAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        kind: { type: string, enum: [MEETING, TEST_DRIVE, HANDOVER] }
+        status: { type: string, enum: [SCHEDULED, COMPLETED, CANCELLED] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    ContractSummary:
+      type: object
+      additionalProperties: false
+      required: [number, method, signedAt]
+      properties:
+        number: { type: string }
+        method: { type: string }
+        signedAt: { type: [string, 'null'], format: date-time }
+    ScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [at]
+      properties: { at: { type: string, format: date-time } }
+    BookTestDriveRequest:
+      type: object
+      additionalProperties: false
+      required: [at, carId]
+      properties:
+        at: { type: string, format: date-time }
+        carId: { $ref: '#/components/schemas/Uuid' }
+        trimId: { $ref: '#/components/schemas/Uuid' }
+        inventoryVehicleId: { $ref: '#/components/schemas/Uuid' }
+    StartProcessingRequest:
+      type: object
+      additionalProperties: false
+      required: [trimId, colorId, price]
+      properties:
+        trimId: { $ref: '#/components/schemas/Uuid' }
+        colorId: { $ref: '#/components/schemas/Uuid' }
+        inventoryVehicleId: { $ref: '#/components/schemas/Uuid' }
+        price: { $ref: '#/components/schemas/Money' }
+    FinanceCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [paymentType]
+      properties:
+        paymentType: { type: string, enum: [cash, card, credit, installment, leasing] }
+        termMonths: { type: integer, minimum: 1, maximum: 120 }
+        downPaymentPercent: { type: integer, minimum: 0, maximum: 100 }
+        scenario:
+          type: string
+          description: Development/test only.
+          enum: [approved, declined, debt, manual_review, provider_error, timeout, delayed_approved, expired]
+    FinanceCheckResponse:
+      type: object
+      additionalProperties: false
+      required: [applicationId, status]
+      properties:
+        applicationId: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [draft, pending, approved, declined, manual_review, expired, cancelled, provider_error] }
+        deal: { $ref: '#/components/schemas/Deal' }
+    SignContractRequest:
+      type: object
+      additionalProperties: false
+      required: [method]
+      properties:
+        method: { type: string, enum: [salon, fake_e_signature] }
+        scenario: { type: string, enum: [signed, declined, expired], default: signed }
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        scenario: { type: string, enum: [success, declined, pending, cancelled], default: success }
+    CompleteHandoverRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        rating: { $ref: '#/components/schemas/CreateRating' }
+    CreateRating:
+      type: object
+      additionalProperties: false
+      required: [deal, manager, process]
+      properties:
+        deal: { type: integer, minimum: 1, maximum: 5 }
+        manager: { type: integer, minimum: 1, maximum: 5 }
+        process: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000 }
+    Rating:
+      type: object
+      additionalProperties: false
+      required: [id, deal, manager, process, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        deal: { type: integer, minimum: 1, maximum: 5 }
+        manager: { type: integer, minimum: 1, maximum: 5 }
+        process: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: [string, 'null'], maxLength: 2000 }
+        createdAt: { type: string, format: date-time }
+    RejectDealRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 2, maxLength: 200 }
+        comment: { type: string, maxLength: 2000 }
+    PaymentOperation:
+      type: object
+      additionalProperties: false
+      required: [id, status, amount]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [pending, succeeded, declined, cancelled] }
+        amount: { $ref: '#/components/schemas/Money' }
+    ManagerRating:
+      type: object
+      additionalProperties: false
+      required: [managerId, managerName, count, overall, byCriteria, activeLoad]
+      properties:
+        managerId: { $ref: '#/components/schemas/Uuid' }
+        managerName: { type: string }
+        count: { type: integer }
+        overall: { type: number }
+        byCriteria:
+          type: object
+          additionalProperties: false
+          required: [deal, manager, process]
+          properties: { deal: { type: number }, manager: { type: number }, process: { type: number } }
+        activeLoad: { type: integer }
+    DashboardSummary:
+      type: object
+      additionalProperties: false
+      required: [active, sold, lost, revenue, conversion, rating]
+      properties:
+        active: { type: integer }
+        sold: { type: integer }
+        lost: { type: integer }
+        revenue: { $ref: '#/components/schemas/Money' }
+        conversion: { type: number }
+        rating: { type: number }
+    Analytics:
+      type: object
+      additionalProperties: false
+      required: [from, to, leads, sold, lost, revenue, conversion, funnel, sources, lostReasons]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        leads: { type: integer }
+        sold: { type: integer }
+        lost: { type: integer }
+        revenue: { $ref: '#/components/schemas/Money' }
+        conversion: { type: number }
+        funnel: { type: object, additionalProperties: { type: integer } }
+        sources: { type: object, additionalProperties: { type: integer } }
+        lostReasons: { type: object, additionalProperties: { type: integer } }
+    AuditPage:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, items]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, actorId, action, entityType, entityId, metadata, createdAt]
+            properties:
+              id: { $ref: '#/components/schemas/Uuid' }
+              actorId: { type: [string, 'null'], format: uuid }
+              action: { type: string }
+              entityType: { type: string }
+              entityId: { type: string }
+              metadata: { type: object, additionalProperties: true }
+              createdAt: { type: string, format: date-time }
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, channel, recipient, template, payload, status, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        channel: { type: string }
+        recipient: { type: string }
+        template: { type: string }
+        payload: { type: object, additionalProperties: true }
+        status: { type: string, enum: [queued, sent_simulated, failed_simulated] }
+        createdAt: { type: string, format: date-time }
+    BankWebhook:
+      type: object
+      additionalProperties: false
+      required: [eventId, externalApplicationId, status, occurredAt]
+      properties:
+        eventId: { type: string }
+        externalApplicationId: { type: string }
+        status: { type: string, enum: [approved, declined, manual_review, expired, cancelled, provider_error] }
+        reasonCode: { type: string }
+        occurredAt: { type: string, format: date-time }
+    PaymentWebhook:
+      type: object
+      additionalProperties: false
+      required: [eventId, externalPaymentId, status, occurredAt]
+      properties:
+        eventId: { type: string }
+        externalPaymentId: { type: string }
+        status: { type: string, enum: [succeeded, declined, cancelled] }
+        occurredAt: { type: string, format: date-time }
+    WebhookResult:
+      type: object
+      additionalProperties: false
+      required: [processed, duplicate]
+      properties: { processed: { type: boolean }, duplicate: { type: boolean } }
+    FakeCallRequest:
+      type: object
+      additionalProperties: false
+      required: [externalCallId, phone, fullName, interestedCarId]
+      properties:
+        externalCallId: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string }
+        fullName: { type: string }
+        interestedCarId: { $ref: '#/components/schemas/Uuid' }
+    ErrorCode:
+      type: string
+      enum: [VALIDATION_ERROR, AUTHENTICATION_REQUIRED, ACCESS_DENIED, RESOURCE_NOT_FOUND, CONFLICT, DEAL_TRANSITION_NOT_ALLOWED, APPOINTMENT_SLOT_CONFLICT, CREDIT_APPLICATION_ALREADY_EXISTS, BANK_PROVIDER_UNAVAILABLE, BANK_DECISION_PENDING, PAYMENT_ALREADY_CONFIRMED, VEHICLE_ALREADY_RESERVED, VERSION_CONFLICT, RATE_LIMITED, SERVICE_UNAVAILABLE]
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, details, requestId]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+            requestId: { type: string }
