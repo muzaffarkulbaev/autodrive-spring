@@ -1,6 +1,6 @@
 # Копия AutoDrive со Spring Boot
 
-Фронтенд в этой папке скопирован без изменений из `../autodrive`. Старый TypeScript backend сохранён в `backend-typescript-reference`; новый сервер расположен в `backend`. Исходный `README.md` описывает старый способ запуска backend, поэтому для Java-версии используйте этот файл и `backend/README.md`.
+Фронтенд в этой папке скопирован без изменений из `../autodrive`. Старый TypeScript backend сохранён в `backend-typescript-reference`; новый сервер расположен в `backend`. Этот файл и `backend/README.md` содержат подробности запуска Java-версии.
 
 Запуск PostgreSQL и Java-сервера:
 

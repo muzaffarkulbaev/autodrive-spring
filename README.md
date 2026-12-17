@@ -3,8 +3,10 @@
 Демонстрационная CRM для автосалона официального дилера BYD в Узбекистане.
 Показывает полный путь клиента от входящего звонка до выдачи автомобиля.
 
-Спецификация — `AUTODRIVE_SPEC.md`, план работ — `AUTODRIVE_PLAN.md`,
-карта кодовой базы — `codebase-summary.md`.
+Спецификация — `AUTODRIVE_SPEC.md`, план работ — `AUTODRIVE_PLAN.md`.
+Текущий бэкенд написан на Java/Spring Boot; инструкция по нему — `SPRING_BOOT.md`
+и `backend/README.md`. Предыдущая TypeScript-реализация сохранена в
+`backend-typescript-reference`.
 
 **Состояние: все этапы плана (0–14) пройдены.** `npm run smoke` — 874 проверки.
 
@@ -18,7 +20,7 @@
 
 ```bash
 cd backend
-npm run dev        # API: http://localhost:3000/api/v1
+./mvnw spring-boot:run  # API: http://localhost:3000/api/v1
 ```
 
 Во втором терминале запустите frontend:
@@ -35,7 +37,7 @@ npm run smoke      # сборка + автопроверка
 `file://`-режиме данные по-прежнему хранятся в `localStorage`; API включается
 только development-переменной из `.env.development`.
 
-Нужен Node.js 18 или новее.
+Нужны Java 17 или новее, PostgreSQL и Node.js 18 или новее.
 
 **Демо-доступы** показаны прямо на экране входа: менеджеры `m.1`…`m.5` /
 `mgr2026`, операторы `op.1`…`op.3` / `op2026`, руководитель `head` / `head2026`,
@@ -106,7 +108,7 @@ src/
 scripts/smoke.mjs       автопроверка собранного файла
 ```
 
-Подробнее — `codebase-summary.md`.
+Подробнее о Java-бэкенде — `SPRING_BOOT.md` и `backend/docs/SDD.md`.
 
 ---
 
